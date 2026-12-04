@@ -8,13 +8,29 @@ Binary classification of network connections as **normal** or **attack** on the 
 
 ## Highlights
 
-- **98.54% of attacks detected** by Random Forest on 82,332 unseen test connections (F1 = 89.38%), with the fewest missed attacks of all models (660).
-- **Honest trade-off analysis:** the same model flags 26.9% of normal traffic, so about one alert in five is a false alarm. A threshold sweep shows that raising the threshold to 0.70 halves false alarms (9,955 → 4,977) at the cost of 1,719 more missed attacks.
-- **Per-attack-type breakdown:** eight of nine attack categories are detected at 99.2% or more; **Fuzzers account for 91.8% of all missed attacks**.
-- **Leakage-free pipeline:** official train/test partitions, preprocessing fitted on training data only, and the attack-category column excluded from the inputs.
-- **Reproducible:** one script regenerates every number and the demo data (scikit-learn version pinned).
+- **Final model: tuned LightGBM.** On 82,332 unseen test connections it reaches **90.52% accuracy, 91.77% F1 and 95.93% recall**, and it cuts false alarms by 40% compared with the baseline Random Forest (9,955 → 5,960).
+- **No test-set peeking:** the model and its decision threshold were chosen on a validation split carved from the training data; the official test set was used once, at the end.
+- **Key finding:** choosing the threshold mattered more than changing the algorithm. Random Forest with a validation-chosen threshold reaches almost the same F1 (91.71%).
+- **Per-attack-type breakdown:** most attack types are detected at 95–100%; **Fuzzers** remain the hard case and account for 90% of the remaining misses.
+- **Leakage-free and reproducible:** official train/test partitions, preprocessing fitted on training data only, the attack-category column excluded from the inputs, and one script per step.
 
-## Results (official test set, default threshold)
+## Improved model (validation-tuned)
+
+| Model | Threshold | Accuracy | Precision | Recall | F1-score | Missed attacks | False alarms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Random Forest (baseline) | 0.50 | 87.11% | 81.78% | **98.54%** | 89.38% | **660** | 9,955 |
+| Random Forest, tuned | 0.66 | 90.47% | **88.00%** | 95.74% | 91.71% | 1,932 | **5,916** |
+| **LightGBM, tuned (final)** | **0.74** | **90.52%** | 87.95% | 95.93% | **91.77%** | 1,843 | 5,960 |
+
+**How it was tuned:**
+1. Split 20% of the training set off as a stratified validation set.
+2. Compared six candidates (Random Forest variants, Extra Trees, HistGradientBoosting, two LightGBM configurations) by validation PR-AUC, which does not depend on the threshold. LightGBM (1,000 trees, 127 leaves) scored highest (0.9975).
+3. Chose the highest threshold that still detects at least 95% of attacks on validation (0.74), which gives the fewest false alarms at that detection rate.
+4. Refit on the full training set and evaluated once on the test set.
+
+The trade-off is explicit: the tuned model misses more attacks than the baseline (1,843 vs 660) in exchange for 40% fewer false alarms. Most of the extra misses are Fuzzers (72.6% detected at the tuned threshold).
+
+## Baseline results (official test set, default threshold 0.50)
 
 | Model | Accuracy | Precision | Recall | F1-score | Missed attacks (FN) | False alarms (FP) |
 |---|---:|---:|---:|---:|---:|---:|
@@ -23,10 +39,10 @@ Binary classification of network connections as **normal** or **attack** on the 
 | Logistic Regression | 80.98% | 75.35% | 97.27% | 84.92% | 1,238 | 14,425 |
 | KNN (k = 5) | 84.47% | 79.62% | 96.49% | 87.25% | 1,591 | 11,194 |
 
-Random Forest was selected for its highest F1-score and recall. It has fewer false alarms *and* fewer misses than Logistic Regression and KNN. Against the Decision Tree, it catches 1,336 more attacks at the cost of 717 more false alarms, which is usually the right trade in intrusion detection, where a missed attack costs more than an extra alert.
+Among the baselines, Random Forest had the highest F1-score and recall. It has fewer false alarms *and* fewer misses than Logistic Regression and KNN. Against the Decision Tree, it catches 1,336 more attacks at the cost of 717 more false alarms, which is usually the right trade in intrusion detection, where a missed attack costs more than an extra alert.
 
 <details>
-<summary>Random Forest detection rate per attack category</summary>
+<summary>Baseline Random Forest detection rate per attack category</summary>
 
 | Attack category | Test records | Detected | Missed | Detection rate |
 |---|---:|---:|---:|---:|
@@ -49,17 +65,21 @@ Random Forest was selected for its highest F1-score and recall. It has fewer fal
 2. **Cleaning:** no missing values. `id` (identifier) and `attack_cat` (which reveals the label) are dropped, leaving 42 features.
 3. **Preprocessing:** `StandardScaler` on 39 numerical features and `OneHotEncoder` on `proto`, `service` and `state`, giving 194 features. Fitted on the training set only.
 4. **Models:** Decision Tree, Random Forest (100 trees), Logistic Regression and KNN (k = 5), all with `random_state=42` where applicable.
-5. **Evaluation:** accuracy, precision, recall, F1-score and confusion matrices, followed by per-category detection, a threshold sweep and feature importance for Random Forest.
+5. **Tuning:** model selection and decision threshold chosen on a validation split of the training data (see above).
+6. **Evaluation:** accuracy, precision, recall, F1-score and confusion matrices on the test set, plus per-category detection, a threshold sweep and feature importance.
 
 ## Repository structure
 
 ```
 ├── src/
-│   ├── train.py          # full pipeline: train, evaluate, export results + demo data
-│   └── build_demo.py     # injects results into the demo page
+│   ├── train.py           # baseline: 4 models at the default threshold
+│   ├── tune_threshold.py  # Random Forest threshold chosen on validation
+│   ├── improve.py         # model selection on validation + final test evaluation
+│   ├── export_demo.py     # builds the demo data for the final model
+│   └── build_demo.py      # injects the data into the demo page
 ├── notebooks/
 │   └── netsentinel.ipynb   # exploratory analysis and modelling, with outputs
-├── results/              # metrics.json, category_detection.csv, threshold_sweep.csv, feature_importance.csv
+├── results/              # metrics, threshold tuning, model study, per-category results, feature importance
 ├── docs/                 # interactive demo (GitHub Pages): index.html, template.html, assets/
 ├── data/                 # put the UNSW-NB15 CSV files here (not committed)
 └── requirements.txt
@@ -75,8 +95,11 @@ pip install -r requirements.txt
 # Download UNSW_NB15_training-set.csv and UNSW_NB15_testing-set.csv
 # from https://research.unsw.edu.au/projects/unsw-nb15-dataset into data/
 
-python src/train.py        # about 10–15 minutes on a laptop; KNN is the slowest step
-python src/build_demo.py   # rebuilds docs/index.html from results/
+python src/train.py            # baselines (10–20 min; KNN is the slowest step)
+python src/tune_threshold.py   # Random Forest with a validation-chosen threshold
+python src/improve.py          # model selection + final evaluation
+python src/export_demo.py      # demo data for the final model
+python src/build_demo.py       # rebuilds docs/index.html
 ```
 
 The training file has 175,341 rows and the testing file has 82,332. Some public copies swap the two file names; `train.py` detects this and uses the larger file for training.
@@ -87,8 +110,8 @@ The training file has 175,341 rows and the testing file has 82,332. Some public 
 
 - One static benchmark dataset, so performance on live traffic is not guaranteed.
 - Trained on binary labels only; attack types were used only to analyse misses.
-- No separate validation split or hyperparameter tuning. The threshold sweep in the demo is measured on the test set and is meant for exploration.
-- Next steps: validation-based tuning of hyperparameters and the decision threshold to cut false alarms, gradient-boosting models, multiclass attack-type prediction, and cross-dataset testing.
+- The validation split comes from the training data, whose traffic mix differs from the test set (validation false-positive rate 4% vs 16% on test), so validation scores are optimistic. The demo's threshold slider sweeps the test set for exploration only.
+- Next steps: features or models that separate Fuzzers from normal traffic, a validation set closer to the test distribution, multiclass attack-type prediction, and cross-dataset testing.
 
 ## Dataset
 

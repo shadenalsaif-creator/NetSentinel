@@ -73,7 +73,7 @@ svg text.lab{fill:var(--ink);font-weight:600}
 .tab,.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
 .tab[aria-pressed=true],.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .rows{display:grid;gap:10px}
-.row{display:grid;grid-template-columns:11em minmax(0,1fr) 6.5em;gap:14px;align-items:center}
+.row{display:grid;grid-template-columns:15em minmax(0,1fr) 6.5em;gap:14px;align-items:center}
 .row .nm{font-weight:500}
 .row .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
 .bar{height:22px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:4px;overflow:hidden}
@@ -109,10 +109,11 @@ dt{color:var(--muted)}dd{margin:0;text-align:right;font-variant-numeric:tabular-
 .route div:last-child::before{background:var(--acc);border-color:var(--acc)}
 .route b{display:block;font-weight:600;margin-bottom:4px}
 .route span{font-size:14px;color:var(--muted)}
+.vh{margin:34px 0 4px;font-size:20px;font-weight:600}
 footer{font-size:14px;color:var(--muted)}
 footer p{margin:0 0 8px;max-width:90ch}
 @media(max-width:900px){.read{grid-template-columns:repeat(3,minmax(0,1fr))}.duo,.replay,.cols{grid-template-columns:minmax(0,1fr)}.detail{position:static}.route{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:28px}}
-@media(max-width:600px){.read{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px}.route{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 5px}.hide-s{display:none}}
+@media(max-width:600px){.read{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:9.5em minmax(0,1fr) 5em;gap:10px}.route{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 5px}.hide-s{display:none}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
 </head>
@@ -125,8 +126,8 @@ footer p{margin:0 0 8px;max-width:90ch}
 </header>
 
 <section class="band"><div class="wrap">
-  <h1>Random Forest catches 98.5% of attacks, with one false alarm in every five alerts</h1>
-  <p class="lede">A machine-learning intrusion detector trained on 175,341 labelled network connections from UNSW-NB15 and tested on 82,332 unseen ones. Move the decision threshold to see how catching more attacks costs more false alarms.</p>
+  <h1>Tuned LightGBM catches 95.9% of attacks and cuts false alarms by 40%</h1>
+  <p class="lede">An intrusion detector trained on 175,341 labelled network connections from UNSW-NB15 and tested once on 82,332 unseen ones. The model and its decision threshold (0.74) were chosen on a validation split, which cut false alarms from 9,955 to 5,960 compared with a baseline Random Forest. Move the threshold to explore the trade-off.</p>
 
   <div class="read" aria-live="polite">
     <div class="hot"><b id="r-rec">–</b><span>attacks detected (recall)</span></div>
@@ -138,12 +139,12 @@ footer p{margin:0 0 8px;max-width:90ch}
 
   <div class="scale">
     <div class="ticks" id="ticks"></div>
-    <input type="range" id="thr" min="0.05" max="0.95" step="0.05" value="0.5" aria-label="Decision threshold for the attack class">
+    <input type="range" id="thr" min="0.05" max="0.95" step="0.01" value="0.74" aria-label="Decision threshold for the attack class">
   </div>
-  <div class="scalecap"><span>Lower threshold: more attacks caught, more false alarms</span><span>Threshold <strong id="r-t">0.50</strong> <button class="reset" id="reset" type="button">Reset to default 0.50</button></span><span>Higher threshold: fewer alarms, more misses</span></div>
+  <div class="scalecap"><span>Lower threshold: more attacks caught, more false alarms</span><span>Threshold <strong id="r-t">0.50</strong> <button class="reset" id="reset" type="button">Reset to tuned 0.74</button></span><span>Higher threshold: fewer alarms, more misses</span></div>
 
   <div class="duo">
-    <div class="panel"><h3>The trade-off across all thresholds</h3><p class="note">Random Forest on the test set. The orange line is the threshold you chose.</p><div class="fig" id="curve"><svg id="cs" role="img" aria-label="Recall, precision and false-positive rate against decision threshold"></svg></div></div>
+    <div class="panel"><h3>The trade-off across all thresholds</h3><p class="note">Final LightGBM model on the test set. The orange line is the threshold you chose.</p><div class="fig" id="curve"><svg id="cs" role="img" aria-label="Recall, precision and false-positive rate against decision threshold"></svg></div></div>
     <div class="panel"><h3>Confusion matrix</h3><p class="note">37,000 normal and 45,332 attack connections.</p>
       <div class="cm" id="cm"></div>
       <p class="cm-foot" id="cm-foot"></p>
@@ -152,10 +153,13 @@ footer p{margin:0 0 8px;max-width:90ch}
 </div></section>
 
 <section class="band" id="models"><div class="wrap">
-  <h2>Random Forest wins on recall and F1, and misses the fewest attacks</h2>
-  <p class="lede">Four classifiers, trained on the same 194 preprocessed features and scored on the same test set at the default threshold.</p>
+  <h2>Tuning the threshold mattered more than changing the algorithm</h2>
+  <p class="lede">Four baseline classifiers at the default 0.50 threshold, then Random Forest and LightGBM with thresholds chosen on validation. All scored on the same test set.</p>
   <div class="tabs" id="mtabs" role="group" aria-label="Metric"></div>
   <div class="rows" id="mrows"></div>
+  <h3 class="vh">How the final model was chosen</h3>
+  <p class="lede">Six candidates were compared on a 20% validation split of the training data using PR-AUC, which does not depend on the threshold. The test set played no part in the choice.</p>
+  <div class="rows" id="vrows" style="margin-top:14px"></div>
 </div></section>
 
 <section class="band"><div class="wrap cols">
@@ -165,8 +169,8 @@ footer p{margin:0 0 8px;max-width:90ch}
     <div class="rows" id="crows"></div>
   </div>
   <div>
-    <h2>What the forest looks at</h2>
-    <p>Impurity-based importance of the top ten features. Time-to-live features lead (sttl, ct_state_ttl, dttl), followed by load and rate. TTL values can partly reflect how the lab traffic was generated, so they deserve caution on real networks.</p>
+    <h2>What the model looks at</h2>
+    <p>Share of total gain for the top ten features of the final LightGBM model. Source time-to-live (sttl) alone carries 47% of the signal, followed by ct_state_ttl. TTL values can partly reflect how the lab traffic was generated, so they deserve caution on real networks.</p>
     <div class="rows" id="frows"></div>
   </div>
 </div></section>
@@ -187,15 +191,15 @@ footer p{margin:0 0 8px;max-width:90ch}
     <div><b>Load</b><span>Official UNSW-NB15 split: 175,341 train, 82,332 test</span></div>
     <div><b>Clean</b><span>No missing values; drop id and attack_cat (leakage)</span></div>
     <div><b>Encode</b><span>Scale 39 numeric features, one-hot proto, service, state: 194 inputs</span></div>
-    <div><b>Train</b><span>Decision Tree, Random Forest, Logistic Regression, KNN</span></div>
-    <div><b>Evaluate</b><span>Accuracy, precision, recall, F1, confusion matrices</span></div>
-    <div><b>Analyse</b><span>Per-attack-type detection and threshold trade-off</span></div>
+    <div><b>Baseline</b><span>Decision Tree, Random Forest, Logistic Regression, KNN</span></div>
+    <div><b>Tune</b><span>Validation split picks LightGBM and threshold 0.74</span></div>
+    <div><b>Evaluate</b><span>Test set used once: metrics, matrices, per-attack misses</span></div>
   </div>
 </div></section>
 
 <footer class="band"><div class="wrap">
   <p>Data: Moustafa, N. &amp; Slay, J. (2015). UNSW-NB15: a comprehensive data set for network intrusion detection systems. MilCIS, IEEE. All numbers come from the trained models on the official test partition; preprocessing was fitted on the training data only.</p>
-  <p>Limitations: Trained on binary labels only; attack types were used only to analyse misses. One benchmark dataset, with no validation split or hyperparameter tuning. Threshold results are shown for exploration and were measured on the test set.</p>
+  <p>Limitations: Trained on binary labels only; attack types were used only to analyse misses. One benchmark dataset. The validation split comes from the training data, whose traffic mix differs from the test set (validation false-positive rate 4%, test 16%), so validation results are optimistic. The slider sweeps the test set for exploration only; the reported threshold was fixed on validation beforehand.</p>
 </div></footer>
 
 <script>
@@ -210,6 +214,7 @@ const pct = (x, d = 2) => (x * 100).toFixed(d) + '%';
 const num = n => Number(n).toLocaleString('en-US');
 const sweep = D.threshold_sweep;
 const thr = $('thr');
+const T0 = D.threshold;
 const nearest = t => sweep.reduce((a, b) => Math.abs(b.threshold - t) < Math.abs(a.threshold - t) ? b : a);
 
 // ticks on the scale
@@ -220,7 +225,7 @@ for (let v = 0.05; v <= 0.951; v += 0.05) {
   th += `<i class="${mj ? 'mj' : ''}" style="left:${x}%"></i>`;
   if (mj || Math.abs(v - 0.05) < 1e-6 || Math.abs(v - 0.95) < 1e-6) th += `<em style="left:${x}%">${v.toFixed(2)}</em>`;
 }
-th += `<span class="def" style="left:${(0.5 - 0.05) / 0.9 * 100}%">model default</span>`;
+th += `<span class="def" style="left:${(0.5 - 0.05) / 0.9 * 100}%">default</span><span class="def" style="left:${(T0 - 0.05) / 0.9 * 100}%;color:var(--acc);font-weight:600">tuned on validation</span>`;
 tk.innerHTML = th;
 
 function readout() {
@@ -256,10 +261,10 @@ function drawCurve() {
   [0.05, 0.25, 0.5, 0.75, 0.95].forEach(v => { if (narrow && (v === 0.25 || v === 0.75)) return; g += `<text x="${x(v)}" y="${H - 10}" text-anchor="middle">${v.toFixed(2)}</text>`; });
   const t = +thr.value, s = nearest(t), last = sweep[sweep.length - 1];
   const series = [['recall', 'Recall', 'var(--ink)', ''], ['precision', 'Precision', 'var(--grey)', ''], ['fpr', 'False-positive rate', 'var(--ink)', '5 5']];
-  series.forEach(([k, lab, c, dash]) => {
-    g += `<path d="${line(k)}" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="${dash}"/>`;
-    if (!narrow) g += `<text class="lab" x="${W - m.r + 8}" y="${y(last[k]) + 4}">${lab === 'False-positive rate' ? 'False alarms' : lab}</text>`;
-  });
+  const labs = series.map(([k, lab]) => ({lab: lab === 'False-positive rate' ? 'False alarms' : lab, y: y(last[k]) + 4})).sort((p, q) => p.y - q.y);
+  for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 16) labs[i].y = labs[i - 1].y + 16;
+  series.forEach(([k, lab, c, dash]) => { g += `<path d="${line(k)}" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="${dash}"/>`; });
+  if (!narrow) labs.forEach(l => { g += `<text class="lab" x="${W - m.r + 8}" y="${l.y}">${l.lab}</text>`; });
   g += `<line x1="${x(t)}" x2="${x(t)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--acc)" stroke-width="3"/>`;
   series.forEach(([k]) => { g += `<circle cx="${x(t)}" cy="${y(s[k])}" r="5" fill="var(--acc)" stroke="var(--panel)" stroke-width="2"/>`; });
   if (narrow) g += `<text x="${m.l + 4}" y="${H - m.b - 8}">solid: recall · grey: precision · dashed: false alarms</text>`;
@@ -281,16 +286,16 @@ function renderModels() {
   $('mrows').innerHTML = entries.map(([name, r]) => {
     const v = r[k], w = Math.max(2, (v - lo) / (hi - lo) * 100);
     return `<div class="row${v === top ? ' win' : ''}"><span class="nm">${esc(name)}</span><span class="bar"><i style="width:${w}%"></i></span><span class="v">${kind === 'pct' ? pct(v) : num(v)}</span>
-      <span class="sub">${num(r.fn)} missed attacks, ${num(r.fp)} false alarms</span></div>`;
+      <span class="sub">${num(r.fn)} missed attacks, ${num(r.fp)} false alarms${r.group === 'baseline' ? ', threshold 0.50' : ''}</span></div>`;
   }).join('');
 }
 
 // categories
 const cats = D.categories, fz = cats.find(c => c.category === 'Fuzzers'), totMiss = cats.reduce((a, c) => a + c.missed, 0);
-$('cat-lede').textContent = `Detection rate per attack type for Random Forest at the default threshold. ${num(fz.missed)} of the ${num(totMiss)} missed attacks (${pct(fz.missed / totMiss, 1)}) are Fuzzers, which send malformed or random input to provoke failures.`;
-$('crows').innerHTML = cats.map(c => { const w = Math.max(2, (c.detection_rate - 0.85) / 0.15 * 100);
+$('cat-lede').textContent = `Detection rate per attack type for the final model at threshold ${T0.toFixed(2)}. ${num(fz.missed)} of the ${num(totMiss)} missed attacks (${pct(fz.missed / totMiss, 1)}) are Fuzzers, which send malformed or random input to provoke failures. Raising the threshold cut false alarms, and most of the extra misses came from this category.`;
+$('crows').innerHTML = cats.map(c => { const w = Math.max(2, (c.detection_rate - 0.6) / 0.4 * 100);
   return `<div class="row${c.category === 'Fuzzers' ? ' win' : ''}"><span class="nm">${esc(c.category)}</span><span class="bar"><i style="width:${w}%"></i></span><span class="v">${pct(c.detection_rate)}</span><span class="sub">${num(c.detected)} of ${num(c.total)} detected${c.missed ? `, ${num(c.missed)} missed` : ''}</span></div>`; }).join('')
-  + `<p class="note" style="font-size:13px;color:var(--muted);margin:4px 0 0">Bars start at 85% to show differences. Worms (44) and Shellcode (378) have few test samples.</p>`;
+  + `<p class="note" style="font-size:13px;color:var(--muted);margin:4px 0 0">Bars start at 60% to show differences. Worms (44) and Shellcode (378) have few test samples.</p>`;
 
 // feature importance
 const fi = D.feature_importance.slice(0, 10), fmax = fi[0].importance;
@@ -328,7 +333,10 @@ $('tbody').addEventListener('click', pick);
 $('tbody').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e); } });
 
 thr.addEventListener('input', readout);
-$('reset').addEventListener('click', () => { thr.value = 0.5; readout(); });
+$('reset').addEventListener('click', () => { thr.value = T0; readout(); });
+thr.value = T0;
+const vs = Object.entries(D.validation_study).sort((a, b) => b[1] - a[1]), vlo = 0.994;
+$('vrows').innerHTML = vs.map(([n, v], i) => `<div class="row${i === 0 ? ' win' : ''}"><span class="nm">${esc(n)}</span><span class="bar"><i style="width:${Math.max(2, (v - vlo) / (1 - vlo) * 100)}%"></i></span><span class="v">${v.toFixed(4)}</span></div>`).join('') + `<p class="note" style="font-size:13px;color:var(--muted);margin:4px 0 0">Validation PR-AUC; bars start at 0.994.</p>`;
 renderModels();
 readout();
 }
