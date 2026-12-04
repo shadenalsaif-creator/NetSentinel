@@ -86,7 +86,7 @@ The training file has 175,341 rows and the testing file has 82,332. Some public 
 ## Limitations and next steps
 
 - One static benchmark dataset, so performance on live traffic is not guaranteed.
-- Binary labels only; the attack type is not predicted.
+- Trained on binary labels only; attack types were used only to analyse misses.
 - No separate validation split or hyperparameter tuning. The threshold sweep in the demo is measured on the test set and is meant for exploration.
 - Next steps: validation-based tuning of hyperparameters and the decision threshold to cut false alarms, gradient-boosting models, multiclass attack-type prediction, and cross-dataset testing.
 
