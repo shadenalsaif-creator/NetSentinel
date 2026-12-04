@@ -1,5 +1,7 @@
 # NetSentinel: Network Intrusion Detection with Machine Learning
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/shadenalsaif-creator/NetSentinel/blob/main/notebooks/netsentinel.ipynb)
+
 Binary classification of network connections as **normal** or **attack** on the [UNSW-NB15](https://research.unsw.edu.au/projects/unsw-nb15-dataset) benchmark, comparing four classifiers and analysing the results from a security-operations point of view.
 
 **[Live interactive demo](https://shadenalsaif-creator.github.io/NetSentinel/)**: move the decision threshold and watch detection rate, false alarms and the confusion matrix update, then inspect real test connections.
