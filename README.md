@@ -78,7 +78,7 @@ Among the baselines, Random Forest had the highest F1-score and recall. It has f
 │   ├── export_demo.py     # builds the demo data for the final model
 │   └── build_demo.py      # injects the data into the demo page
 ├── notebooks/
-│   └── netsentinel.ipynb   # exploratory analysis and modelling, with outputs
+│   └── netsentinel.ipynb   # EDA, baselines and Part 3 improvement, with outputs (Colab-ready)
 ├── results/              # metrics, threshold tuning, model study, per-category results, feature importance
 ├── docs/                 # interactive demo (GitHub Pages): index.html, template.html, assets/
 ├── data/                 # put the UNSW-NB15 CSV files here (not committed)
