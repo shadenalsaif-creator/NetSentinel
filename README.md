@@ -2,7 +2,7 @@
 
 Binary classification of network connections as **normal** or **attack** on the [UNSW-NB15](https://research.unsw.edu.au/projects/unsw-nb15-dataset) benchmark, comparing four classifiers and analysing the results from a security-operations point of view.
 
-**[Live interactive demo](https://shadenalsaif-creator.github.io/netsentinel/)**: move the decision threshold and watch detection rate, false alarms and the confusion matrix update, then inspect real test connections.
+**[Live interactive demo](https://shadenalsaif-creator.github.io/NetSentinel/)**: move the decision threshold and watch detection rate, false alarms and the confusion matrix update, then inspect real test connections.
 
 ![Demo screenshot](docs/assets/demo.png)
 
@@ -68,8 +68,8 @@ Random Forest was selected for its highest F1-score and recall. It has fewer fal
 ## Run it yourself
 
 ```bash
-git clone https://github.com/shadenalsaif-creator/netsentinel.git
-cd netsentinel
+git clone https://github.com/shadenalsaif-creator/NetSentinel.git
+cd NetSentinel
 pip install -r requirements.txt
 
 # Download UNSW_NB15_training-set.csv and UNSW_NB15_testing-set.csv
