@@ -1,8 +1,8 @@
-# Network Intrusion Detection with Machine Learning
+# NetSentinel: Network Intrusion Detection with Machine Learning
 
 Binary classification of network connections as **normal** or **attack** on the [UNSW-NB15](https://research.unsw.edu.au/projects/unsw-nb15-dataset) benchmark, comparing four classifiers and analysing the results from a security-operations point of view.
 
-**[Live interactive demo](https://shadenalsaif-creator.github.io/nids-unsw-nb15/)**: move the decision threshold and watch detection rate, false alarms and the confusion matrix update, then inspect real test connections.
+**[Live interactive demo](https://shadenalsaif-creator.github.io/netsentinel/)**: move the decision threshold and watch detection rate, false alarms and the confusion matrix update, then inspect real test connections.
 
 ![Demo screenshot](docs/assets/demo.png)
 
@@ -58,7 +58,7 @@ Random Forest was selected for its highest F1-score and recall. It has fewer fal
 │   ├── train.py          # full pipeline: train, evaluate, export results + demo data
 │   └── build_demo.py     # injects results into the demo page
 ├── notebooks/
-│   └── nids_unsw_nb15.ipynb   # exploratory analysis and modelling, with outputs
+│   └── netsentinel.ipynb   # exploratory analysis and modelling, with outputs
 ├── results/              # metrics.json, category_detection.csv, threshold_sweep.csv, feature_importance.csv
 ├── docs/                 # interactive demo (GitHub Pages): index.html, template.html, assets/
 ├── data/                 # put the UNSW-NB15 CSV files here (not committed)
@@ -68,8 +68,8 @@ Random Forest was selected for its highest F1-score and recall. It has fewer fal
 ## Run it yourself
 
 ```bash
-git clone https://github.com/shadenalsaif-creator/nids-unsw-nb15.git
-cd nids-unsw-nb15
+git clone https://github.com/shadenalsaif-creator/netsentinel.git
+cd netsentinel
 pip install -r requirements.txt
 
 # Download UNSW_NB15_training-set.csv and UNSW_NB15_testing-set.csv
